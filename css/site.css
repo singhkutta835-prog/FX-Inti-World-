@@ -236,7 +236,7 @@ footer { position: relative; z-index: 10; background: var(--ink); border-top: 1p
 /* download page: phone must not show behind the install steps */
 .layer.solid { background: var(--ink); padding-top: 0; }
 /* soft fade behind the fixed nav so scrolling text never collides with it */
-body::after { content: ""; position: fixed; inset: 0 0 auto; height: 130px; z-index: 40; pointer-events: none; background: linear-gradient(180deg, rgba(3,3,11,.78), rgba(3,3,11,0)); }
+body::after { content: ""; position: fixed; inset: 0 0 auto; height: 120px; z-index: 40; pointer-events: none; background: linear-gradient(180deg, rgba(3,3,11,.96) 0, rgba(3,3,11,.9) 58px, rgba(3,3,11,0)); }
 
 /* headline style: bright in the middle, softly fading at the edges */
 .fade-edge { width: fit-content; max-width: 100%; margin-inline: auto; background: linear-gradient(90deg, rgba(255, 255, 255, .22) 0, #fff 26%, #fff 74%, rgba(255, 255, 255, .22) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none !important; }
@@ -338,3 +338,16 @@ body::after { content: ""; position: fixed; inset: 0 0 auto; height: 130px; z-in
 
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); translate: -50% 20px; z-index: 300; width: min(440px, calc(100vw - 32px)); padding: 14px 18px; border-radius: 16px; background: rgba(18, 16, 52, .96); border: 1px solid var(--line-2); color: var(--text); font-size: 14.5px; line-height: 1.45; opacity: 0; pointer-events: none; transition: opacity .3s, translate .4s var(--ease); backdrop-filter: blur(16px); }
 .toast.show { opacity: 1; translate: -50% 0; }
+
+/* founder line */
+.founder { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: -4px 0 2px; }
+.founder b { font-weight: 600; font-size: 19px; letter-spacing: -.01em; color: var(--text); }
+.founder span { font-size: 14.5px; color: var(--gold-2); }
+
+/* depth */
+.depth { transform: perspective(1400px) rotateX(var(--rx, 0deg)) translateZ(var(--tz, 0px)); transform-origin: 50% 60%; will-change: transform; }
+.tiles.depth { perspective: none; }
+.stat, .box, .cta-band, .maker, .dl-card { box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 40px 80px -50px rgba(0,0,0,.9), 0 18px 40px -28px rgba(74, 22, 255, .35); }
+.maker > img { filter: drop-shadow(0 24px 30px rgba(74, 22, 255, .45)); animation: floaty 7s ease-in-out infinite; }
+@keyframes floaty { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-8px) rotate(1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .maker > img { animation: none; } }

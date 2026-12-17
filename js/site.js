@@ -96,7 +96,7 @@
     { id: 'trade', c: '#2bd3a2', pos: 72, g: 'core', t: 'Long and short trades', s: 'Place a trade and see risk against reward as you drag.', img: 'trade',
       what: 'Open a long or short position on the chart. Drag the take-profit and stop-loss handles and the risk-to-reward ratio updates as you move them. Your balance, equity and profit sit at the top of the screen.',
       how: ['Open Trade execution from the menu.', 'Drag the green and red handles to set your target and stop.', 'Tap the tick to place the trade, then let the replay run.'] },
-    { id: 'csv', c: '#ffb84a', pos: 100, g: 'core', t: 'Your data, offline', s: 'Bring any market as a CSV file. Replay needs no internet.', img: 'menu',
+    { id: 'csv', c: '#ffb84a', pos: 24, g: 'core', t: 'Your data, offline', s: 'Bring any market as a CSV file. Replay needs no internet.', img: 'menu',
       what: 'Replay runs from the price file on your phone, so it works without a connection. Use any market you have a CSV for. Sample files for EURUSD and XAUUSD are on the Data page.',
       how: ['Download a CSV, or use one of our samples.', 'Tap CSV in the app and choose the file.', 'Pick a timeframe and start replaying.'] },
     { id: 'blind', c: '#ff5f8a', pos: 50, g: 'special', t: 'Blind Chart', s: 'Hide the dates and prices, then trade from a random point.', img: 'blind-cut',
@@ -186,4 +186,19 @@
       toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('show'), 4200);
     });
   }
+
+  /* scroll depth: big blocks lean back a little as they enter and settle flat in the middle of the screen */
+  (function () {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const els = $$('.tiles, .stats, .maker, .cta-band, .demo, .box, .dl-card').filter(e => !e.closest('.sheet'));
+    if (!els.length) return;
+    els.forEach(e => e.classList.add('depth'));
+    let tick = false;
+    const run = () => { tick = false; const vh = innerHeight;
+      els.forEach(e => { const r = e.getBoundingClientRect(); if (r.bottom < -200 || r.top > vh + 200) return;
+        const c = ((r.top + r.height / 2) - vh / 2) / vh, k = Math.max(-1, Math.min(1, c));
+        e.style.setProperty('--rx', (k * 7).toFixed(2) + 'deg'); e.style.setProperty('--tz', (-Math.abs(k) * 40).toFixed(1) + 'px'); }); };
+    const req = () => { if (!tick) { tick = true; requestAnimationFrame(run); } };
+    addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); run();
+  })();
 })();

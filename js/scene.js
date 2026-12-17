@@ -90,7 +90,7 @@
 
   /* ---- backdrop: black-to-indigo gradient with a glowing glass orb (folded luminous ribbon inside) ---- */
   const SILK = prog(H + `void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(p*2.-1.,0.,1.);} `,
-    H + `uniform vec2 uRes; uniform float uT, uRot, uScroll, uAmt; uniform vec3 uOrb, uTint; uniform vec2 uMouse; out vec4 o;
+    H + `uniform vec2 uRes; uniform float uT, uRot, uScroll, uAmt; uniform vec3 uOrb, uTint; uniform vec2 uMouse; uniform sampler2D uEarth, uData; out vec4 o;
     float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
       return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
@@ -109,28 +109,37 @@
       /* orb */
       vec2 p=(uv-uOrb.xy)*vec2(asp,1.)/uOrb.z; float d=length(p);
       float px=1.6/(uOrb.z*uRes.y);
-      col+=mix(vec3(.26,.12,.95),uTint,.5)*exp(-max(d-1.,0.)*3.2)*.34*uAmt*step(1.,d);
-      col+=mix(vec3(.5,.3,1.),uTint,.55)*exp(-max(d-1.,0.)*11.)*.30*uAmt*step(1.,d);
+      col+=mix(vec3(.16,.22,.95),uTint,.35)*exp(-max(d-1.,0.)*3.2)*.30*uAmt*step(1.,d);
+      col+=mix(vec3(.38,.62,1.),uTint,.35)*exp(-max(d-1.,0.)*13.)*.42*uAmt*step(1.,d);
       if(d<1.+px){
         float z=sqrt(max(1.-d*d,0.)); vec3 n=vec3(p,z);
-        float cs=cos(uRot), sn=sin(uRot); vec3 q=vec3(cs*n.x+sn*n.z,n.y,-sn*n.x+cs*n.z);
-        float c2=cos(uRot*.55+.4), s2=sin(uRot*.55+.4); q=vec3(q.x,c2*q.y-s2*q.z,s2*q.y+c2*q.z);
-        vec3 s=q*.82+vec3(uMouse*.2,t*.05);
-        vec3 w=vec3(fb3(s+3.1),fb3(s+7.7),fb3(s+1.3));
-        float f=fb3(s+.9*(w-.5)*2.+vec3(0.,0.,t*.03));
-        vec3 navy=mix(vec3(.012,.016,.15),vec3(.05,.09,.60),smoothstep(-.4,.95,n.x*.5-n.y*.45+.45));
-        float m=smoothstep(.50,.60,f);
-        float edge=exp(-pow((f-.55)*15.,2.));
-        float cy=clamp(smoothstep(.2,-.9,n.x)*.8+(1.-smoothstep(.55,.7,f))*.3,0.,1.);
-        vec3 rib=mix(vec3(.90,.88,1.),mix(vec3(.52,.92,1.),uTint*.55+.45,.55),cy*.9)*(.70+.22*smoothstep(.5,.72,f));
-        vec3 inn=mix(navy,rib,m);
-        inn+=mix(vec3(.12,.50,1.),uTint,.55)*edge*.85+vec3(.65,.92,1.)*pow(edge,4.)*.4;
-        inn*=mix(1.,.5,pow(1.-z,2.2));
-        vec3 rimc=mix(mix(vec3(.42,.28,1.),uTint,.55),vec3(1.,.62,.95),clamp(.5-n.x*.45+n.y*.25,0.,1.));
-        inn+=rimc*pow(1.-z,3.2)*1.15+vec3(.7,.6,1.)*smoothstep(.93,1.,d)*.35;
-        inn+=pow(max(dot(n,normalize(vec3(-.45,.6,.65))),0.),48.)*.30;
+        /* planet frame: axial tilt, then spin about its own axis */
+        float ct=cos(.41), st=sin(.41); vec3 q0=vec3(ct*n.x-st*n.y, st*n.x+ct*n.y, n.z);
+        float ang=uRot+.9; float cs=cos(ang), sn=sin(ang); vec3 q=vec3(cs*q0.x+sn*q0.z,q0.y,-sn*q0.x+cs*q0.z);
+        float lon=atan(q.x,q.z), lat=asin(clamp(q.y,-1.,1.));
+        vec2 tuv=vec2(lon/6.2831853+.5,.5-lat/3.14159265);
+        float lod=max(log2(2048./(6.2831853*uOrb.z*uRes.y))-.2,0.);
+        vec3 alb=textureLod(uEarth,tuv,lod).rgb; vec3 dat=textureLod(uData,tuv,lod).rgb;
+        vec3 ld=normalize(vec3(-.64,.36,.68)); float nd=dot(n,ld);
+        float day=smoothstep(-.10,.32,nd);
+        float cl=textureLod(uData,vec2(tuv.x+t*.0035,tuv.y),lod).r; cl=smoothstep(.05,.9,cl)*.85;
+        float cs2=textureLod(uData,vec2(tuv.x+t*.0035-.004,tuv.y-.006),lod).r; cs2=smoothstep(.05,.9,cs2)*.85;
+        vec3 sun=vec3(1.,.96,.9);
+        vec3 amb=vec3(.020,.028,.075);
+        vec3 surf=alb*(amb+sun*max(nd,0.)*1.25*(1.-.55*cs2*day));
+        vec3 hv=normalize(ld+vec3(0.,0.,1.));
+        float sp=pow(max(dot(n,hv),0.),70.)*dat.b*(1.-cl)*day;
+        surf+=vec3(.75,.9,1.)*sp*.9+vec3(.5,.7,1.)*pow(max(dot(n,hv),0.),9.)*dat.b*.05*day;
+        surf+=vec3(1.,.72,.38)*dat.g*(1.-day)*(1.-cl*.8)*1.5;
+        vec3 ccol=vec3(.92,.94,1.)*(.045+1.05*max(nd,0.)+.0)+vec3(.05,.07,.16);
+        surf=mix(surf,ccol,cl*.9);
+        float rim=pow(1.-z,2.8);
+        vec3 atm=mix(vec3(.28,.52,1.),uTint,.3);
+        surf+=atm*rim*(.18+1.15*smoothstep(-.5,.6,nd))*1.15;
+        surf+=vec3(1.,.45,.25)*exp(-pow(nd/.11,2.))*rim*.5;
+        surf+=mix(vec3(.4,.3,1.),uTint,.5)*pow(1.-z,6.)*.35;
         float a=1.-smoothstep(1.-px,1.+px,d);
-        col=mix(col,inn*uAmt,a);
+        col=mix(col,surf*uAmt,a);
       }
       col*=1.-.30*smoothstep(.55,1.15,length((uv-.5)*vec2(asp*.8,1.)));
       o=vec4(col,1.);
@@ -227,6 +236,15 @@
   [texScreen, texLogo].forEach(t => { gl.bindTexture(gl.TEXTURE_2D, t); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8); });
   const base = canvas.dataset.base || '';
   const logo = new Image(); logo.onload = () => { gl.bindTexture(gl.TEXTURE_2D, texLogo); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, logo); gl.generateMipmap(gl.TEXTURE_2D); }; logo.src = base + 'img/logo.webp';
+
+  const texEarth = gl.createTexture(), texData = gl.createTexture();
+  [texEarth, texData].forEach((t, i) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(i ? [0, 0, 0, 255] : [10, 30, 90, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); });
+  [['earth-color', texEarth], ['earth-data', texData]].forEach(([nm, t]) => {
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
+    im.src = base + 'img/' + nm + '.jpg';
+  });
 
   const VIDS = ['replay', 'trade', 'tools', 'blind'];
   const vids = VIDS.map(name => {
@@ -349,7 +367,7 @@
     }
 
     /* backdrop to small buffer */
-    const bw = Math.max(2, Math.round(Math.min(W, 1100) * QUALITY[qLevel].bg)), bh = Math.max(2, Math.round(bw / asp));
+    const bw = Math.max(2, Math.round(Math.min(W, 1700) * QUALITY[qLevel].bg)), bh = Math.max(2, Math.round(bw / asp));
     if (bw !== bgW || bh !== bgH) sizeBg(bw, bh);
     const tt = reduce ? 3 : state.time;
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(false);
@@ -370,6 +388,8 @@
     gl.uniform3f(SILK.u.uOrb, ox, oy, orad); gl.uniform1f(SILK.u.uAmt, oamt);
     gl.uniform1f(SILK.u.uRot, scrollOff * 9.5 + tt * .16 + state.sx * .5);
     gl.uniform3fv(SILK.u.uTint, tint);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texEarth); gl.uniform1i(SILK.u.uEarth, 2);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texData); gl.uniform1i(SILK.u.uData, 3); gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(SILK.u.uScroll, scrollOff); gl.uniform2f(SILK.u.uMouse, state.sx, -state.sy);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, Hh);
