@@ -201,4 +201,18 @@
     const req = () => { if (!tick) { tick = true; requestAnimationFrame(run); } };
     addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); run();
   })();
+
+  /* PC / laptop terminal: opens the web app in a window that fills the screen */
+  (function () {
+    const links = $$('[data-pc]'); if (!links.length) return;
+    const toast = document.createElement('div'); toast.className = 'toast'; document.body.appendChild(toast); let tt;
+    const say = m => { toast.textContent = m; toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('show'), 4600); };
+    links.forEach(a => a.addEventListener('click', e => {
+      e.preventDefault();
+      if (matchMedia('(pointer: coarse)').matches && innerWidth < 1000) { say('The PC terminal needs a laptop or desktop screen. Open this page on your computer.'); return; }
+      const url = a.getAttribute('href');
+      const w = window.open(url, 'fxfine-terminal', 'popup=yes,left=0,top=0,width=' + screen.availWidth + ',height=' + screen.availHeight);
+      if (!w) location.href = url; else try { w.focus(); } catch (_) {}
+    }));
+  })();
 })();
