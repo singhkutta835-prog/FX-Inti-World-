@@ -208,6 +208,7 @@
     const toast = document.createElement('div'); toast.className = 'toast'; document.body.appendChild(toast); let tt;
     const say = m => { toast.textContent = m; toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('show'), 4600); };
     links.forEach(a => a.addEventListener('click', e => {
+      if (/^https?:/.test(a.getAttribute('href'))) return;
       e.preventDefault();
       if (matchMedia('(pointer: coarse)').matches) { location.href = a.getAttribute('href'); return; }
       const url = a.getAttribute('href');
