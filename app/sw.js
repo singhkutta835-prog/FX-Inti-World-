@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'fxfine-web-shell-v3';
+const CACHE_NAME = 'fxfine-web-shell-v4';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
